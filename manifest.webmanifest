@@ -1,0 +1,8 @@
+{
+  "name": "JARVIS - Assistant personnel",
+  "short_name": "JARVIS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050b18",
+  "theme_color": "#050b18"
+}

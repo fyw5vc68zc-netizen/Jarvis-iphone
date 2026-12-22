@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b18">
+<link rel="manifest" href="manifest.webmanifest">
+<title>J.A.R.V.I.S.</title>
+<style>
+:root{color-scheme:dark;--cyan:#54dcff;--blue:#167bff;--bg:#050b18}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#102b4c 0,#081426 38%,#030711 78%);font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;color:#eaf8ff;display:flex;justify-content:center}
+main{width:min(100%,560px);padding:calc(22px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:18px}
+header{width:100%;display:flex;justify-content:space-between;align-items:center;letter-spacing:.22em;font-size:12px;color:#8abbd7}
+.pill{border:1px solid #235477;border-radius:20px;padding:7px 10px;letter-spacing:.08em}
+h1{font-size:clamp(28px,8vw,42px);letter-spacing:.22em;margin:10px 0 0;text-shadow:0 0 22px #36caff}
+.sub{font-size:12px;letter-spacing:.25em;color:#72a8c7;margin-top:-12px}
+.core-wrap{width:min(70vw,280px);aspect-ratio:1;display:grid;place-items:center;position:relative;margin:10px 0}
+.ring{position:absolute;border:1px solid #3ecbff66;border-radius:50%;inset:0;box-shadow:0 0 24px #1a9cff22,inset 0 0 24px #1a9cff18}
+.ring.r2{inset:9%;border-style:dashed;animation:spin 24s linear infinite}
+.ring.r3{inset:19%;border-color:#75e8ff99;box-shadow:0 0 28px #25c9ff55,inset 0 0 20px #25c9ff33}
+.core{width:37%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#eaffff 0,#7deaff 12%,#168bd4 40%,#063b79 70%,#041b3a 100%);box-shadow:0 0 20px #6ce7ff,0 0 55px #168bff,0 0 90px #1264bf;transition:.3s}
+.listening .core{animation:pulse 1s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(1.12);box-shadow:0 0 32px #b5f7ff,0 0 85px #168bff}}
+.status{color:#8edfff;font-size:12px;letter-spacing:.18em;text-align:center;min-height:18px}
+.panel{width:100%;border:1px solid #1c5578;background:#061426cc;border-radius:18px;padding:16px;box-shadow:0 8px 32px #0005}
+.label{font-size:11px;letter-spacing:.18em;color:#7dbbd8;margin-bottom:8px}
+#reply{font-size:16px;line-height:1.5;min-height:48px}
+.controls{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:1px solid #2388b7;background:linear-gradient(180deg,#0d3555,#09213a);color:#eafaff;border-radius:13px;padding:14px 10px;font-size:14px;font-weight:650;cursor:pointer}
+button.primary{background:linear-gradient(135deg,#087eb8,#1455a5);border-color:#63dfff;box-shadow:0 0 18px #138ed955}
+button:active{transform:scale(.98)}
+form{display:flex;gap:8px;width:100%}
+input{min-width:0;flex:1;background:#061426;border:1px solid #235477;border-radius:12px;color:white;padding:13px;font-size:15px}
+select{width:100%;background:#061426;border:1px solid #235477;border-radius:10px;color:white;padding:11px}
+small{color:#81a9bd;line-height:1.5;text-align:center}
+footer{font-size:10px;color:#547c94;letter-spacing:.12em;margin-top:auto}
+</style>
+</head>
+<body>
+<main>
+<header><span>STARK INDUSTRIES</span><span class="pill">PERSONAL AI</span></header>
+<h1>J.A.R.V.I.S.</h1><div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+<div class="core-wrap" id="coreWrap"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core"></div></div>
+<div class="status" id="status">SYSTÈME EN ATTENTE</div>
+<section class="panel"><div class="label">RÉPONSE DE JARVIS</div><div id="reply">Bonjour. JARVIS est prêt à vous assister.</div></section>
+<div class="controls">
+<button class="primary" id="listen">🎙️ PARLER</button>
+<button id="stop">■ ARRÊTER LA VOIX</button>
+</div>
+<form id="ask"><input id="question" autocomplete="off" placeholder="Écris une commande…"><button class="primary" type="submit">ENVOYER</button></form>
+<section class="panel"><div class="label">VOIX</div><select id="voice"><option value="">Voix française disponible (automatique)</option></select></section>
+<small>Essaie : « Bonjour », « Quelle heure est-il ? », « Quelle est la date ? », « Aide-moi » ou « Raconte une blague ».</small>
+<footer>JARVIS • VERSION PERSONNELLE 1.0</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const status=$('status'), reply=$('reply'), wrap=$('coreWrap'), voiceSelect=$('voice');
+let voices=[], recognition=null, listening=false;
+function setStatus(s){status.textContent=s}
+function loadVoices(){
+  voices=speechSynthesis.getVoices();
+  voiceSelect.innerHTML='<option value="">Voix française automatique</option>';
+  voices.filter(v=>/^fr(-|_)/i.test(v.lang)).forEach((v,i)=>{
+    const o=document.createElement('option');o.value=String(voices.indexOf(v));o.textContent=v.name+' — '+v.lang;voiceSelect.appendChild(o);
+  });
+}
+loadVoices(); if('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged=loadVoices;
+function speak(text){
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.94;u.pitch=.88;
+  const chosen=voiceSelect.value;
+  const french=voices.filter(v=>/^fr(-|_)/i.test(v.lang));
+  u.voice=chosen!==''?voices[Number(chosen)]:(french.find(v=>/Thomas|Henri|Paul|male|homme/i.test(v.name))||french[0]||null);
+  u.onstart=()=>setStatus('JARVIS PARLE');u.onend=()=>setStatus('SYSTÈME EN ATTENTE');
+  speechSynthesis.speak(u);
+}
+function answer(q){
+ const s=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ let a;
+ if(/bonjour|salut|hello/.test(s)) a='Bonjour. Ravi de vous retrouver. Tous les systèmes sont opérationnels.';
+ else if(/heure|temps/.test(s)) a='Il est actuellement '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.';
+ else if(/date|jour/.test(s)) a='Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+ else if(/aide|commande|que peux tu faire/.test(s)) a='Je peux vous donner l’heure, la date, dire bonjour ou raconter une blague. Pour les questions complexes, ouvrez ChatGPT.';
+ else if(/blague|rigole/.test(s)) a='Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon ils tombent dans le bateau.';
+ else if(/qui es tu|ton nom/.test(s)) a='Je suis JARVIS, votre assistant personnel, inspiré de l’univers de Tony Stark.';
+ else a='Commande reçue. Cette version de JARVIS fonctionne sans connexion à une intelligence artificielle distante. Pour une réponse plus avancée, vous pouvez me demander de préparer une recherche dans ChatGPT.';
+ reply.textContent=a;speak(a);
+}
+$('ask').addEventListener('submit',e=>{e.preventDefault();const q=$('question').value.trim();if(q){answer(q);$('question').value='';}});
+$('listen').addEventListener('click',()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){setStatus('MICRO NON DISPONIBLE — UTILISE LE CHAMP TEXTE');reply.textContent='La reconnaissance vocale n’est pas prise en charge par ce navigateur. Tu peux écrire ta commande dans le champ ci-dessous.';return;}
+ if(listening){recognition.stop();return;}
+ recognition=new SR();recognition.lang='fr-FR';recognition.interimResults=false;recognition.maxAlternatives=1;
+ recognition.onstart=()=>{listening=true;wrap.classList.add('listening');setStatus('JE VOUS ÉCOUTE…');};
+ recognition.onresult=e=>answer(e.results[0][0].transcript);
+ recognition.onerror=()=>setStatus('MICRO INDISPONIBLE — VÉRIFIE LES AUTORISATIONS');
+ recognition.onend=()=>{listening=false;wrap.classList.remove('listening');if(status.textContent==='JE VOUS ÉCOUTE…')setStatus('SYSTÈME EN ATTENTE');};
+ try{recognition.start();}catch(e){setStatus('RÉESSAIE DANS UN INSTANT');}
+});
+$('stop').addEventListener('click',()=>{speechSynthesis.cancel();if(recognition&&listening)recognition.stop();setStatus('VOIX ARRÊTÉE');});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
